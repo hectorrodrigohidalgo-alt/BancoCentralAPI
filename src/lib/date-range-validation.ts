@@ -2,7 +2,11 @@ export function validateDateRange(startDate: string, endDate: string, today: str
   if (!startDate || !endDate) {
     return "Debes enviar ambas fechas";
   }
-  if ([startDate, endDate].some((date) => date.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(date))) {
+  if ([startDate, endDate].some((date) => {
+    if (date.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return true;
+    const parsed = new Date(`${date}T00:00:00Z`);
+    return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date;
+  })) {
     return "Las fechas deben ser válidas y tener formato YYYY-MM-DD";
   }
   // El rango invertido tiene prioridad sobre las fechas futuras en ambas capas.
