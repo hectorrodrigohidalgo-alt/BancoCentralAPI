@@ -16,6 +16,10 @@ Para montos decimales, `pressSequentially` escribe carácter por carácter y `to
 
 Los casos de 5.1.1 cubren equivalencias con coma y punto, botones durante la escritura y al salir, montos inválidos sin consultas, separadores mezclados o repetidos, `1.000` como una UF y reutilización del valor al modificar el monto. Al contar peticiones, distinguen la carga automática del KPI de la consulta del formulario.
 
+Los tres casos de 5.1.3 cubren desbordamiento al consultar un entero, convertir obteniendo la UF y convertir reutilizándola. Verifican el aviso exacto, la ausencia de equivalencias inválidas o anteriores, la conservación de fecha y valor UF y la recuperación. La reutilización también comprueba que no haya nuevas peticiones.
+
+La consulta usa un monto `1e308` y una UF `40000.25`. Para provocar desbordamiento con un fraccionario, se simula una UF extrema `1e300` y se convierte `1000000000.5`; ambos operandos son finitos. Los montos corregidos `1.5e-300` y `2.5e-300` producen totales presentados de `$2` y `$3` respectivamente. Estos valores UF son datos sintéticos para probar el límite numérico.
+
 ## Ejecutarlas
 
 Desde la raíz del repositorio, con las dependencias instaladas:
@@ -29,6 +33,9 @@ npx.cmd playwright test e2e/uf/form.spec.ts
 
 # Un caso concreto
 npx.cmd playwright test e2e/uf/form.spec.ts --grep "ceros a la derecha"
+
+# Los tres casos de desbordamiento
+npm.cmd run test:e2e -- e2e/uf --grep "avisa ante desbordamiento"
 
 # Toda la interfaz, incluido el dolar
 npm.cmd run test:e2e
@@ -91,6 +98,7 @@ La petición automática del KPI también utiliza `/api/uf`. Distínguela por su
 | --- | --- |
 | «Sin datos de UF para la fecha seleccionada» | Lista vacía o sin coincidencia exacta de fecha. |
 | «No fue posible consultar la UF» | Estado HTTP de nuestra API o fallo de red. En servidor, respuesta del proveedor. |
+| «No es posible calcular una equivalencia finita con este monto. Ingresa un monto menor» | El producto desborda aunque los operandos sean finitos. Reducir el monto y ejecutar otra vez; deben conservarse fecha y valor UF. |
 | Resultado anterior después de editar durante una espera | Incremento y comparación de `formRevision`. |
 | Una prueba encuentra dos formularios | Su selector debe distinguir UF del formulario del dólar. |
 

@@ -67,11 +67,11 @@ El segundo parámetro se llama `convert` y su valor predeterminado es `false`. C
 3. Rechazar fecha vacía y usar `validateDateRange` para comprobar que no sea posterior a hoy.
 4. Mantener comprobaciones de cero y de montos fraccionarios enviados a «Consultar UF».
 5. Limpiar el aviso anterior.
-6. Si se está convirtiendo y `result.date` coincide con la fecha elegida, calcular con `result.value` y terminar sin petición.
+6. Si se está convirtiendo y `result.date` coincide con la fecha elegida, comprobar que el producto con `result.value` sea finito antes de guardarlo; terminar sin petición.
 7. Si hace falta consultar, activar carga y esperar `fetchIndicatorObservations(date, date, "uf")`.
 8. Descartar la respuesta si hubo una edición mientras se esperaba.
 9. Buscar la observación de la fecha exacta y guardarla con el monto utilizado.
-10. Al convertir, guardar también la multiplicación en `conversion`. Si no hay observación, mostrar el aviso correspondiente.
+10. Si hay observación, comprobar que el producto sea finito; si no lo es, mostrar el aviso y terminar conservando `result`. Al convertir un producto finito, guardarlo en `conversion`. Si no hay observación, mostrar el aviso de ausencia de datos.
 
 `await` permite esperar una promesa dentro de una función `async` sin bloquear toda la página. React puede seguir respondiendo a las ediciones mientras la petición está en curso.
 
@@ -86,6 +86,12 @@ monto * Number(valorUf)
 ```
 
 Al consultar un entero, se calcula al renderizar con `result.amount` y `result.value`. Al convertir un fraccionario, se guarda el producto en `conversion`.
+
+Un monto finito y un valor UF finito pueden producir un producto infinito por desbordamiento. Se comprueba `Number.isFinite` sobre el producto en la consulta, la conversión directa y la reutilización. Antes de presentar un total entero también se exige que su producto sea finito.
+
+Si desborda, se muestra «No es posible calcular una equivalencia finita con este monto. Ingresa un monto menor», sin equivalencia inválida ni anterior. Se conservan la fecha y el valor unitario UF. Al corregir el monto y ejecutar la acción correspondiente con un producto finito, se retira el aviso y se presenta el total habitual.
+
+La notación científica sigue admitida: `1e3` representa 1000 UF. `1e308` es un monto finito que puede desbordar al multiplicarse por la UF; `1e309` ya es un monto infinito y mantiene ambos botones deshabilitados.
 
 Ejemplos con un valor unitario de `$40.000,25`:
 
@@ -106,7 +112,7 @@ Para el valor de 1 UF se especifican dos decimales. Así se conserva, por ejempl
 - Con `result` y `conversion === null`, se muestra el bloque de consulta.
 - Con `result` y `conversion !== null`, se muestra el bloque de conversión.
 
-El total entero solo aparece si el monto está confirmado, `result.amount` es entero y coincide con el monto actual. Si editas otro monto, puede conservarse la fecha y el valor unitario como dato disponible, pero no se muestra un total entero asociado a otro monto.
+El total entero solo aparece si el monto está confirmado, `result.amount` es entero, coincide con el monto actual y su producto por el valor UF es finito. Si editas otro monto, puede conservarse la fecha y el valor unitario como dato disponible, pero no se muestra un total entero asociado a otro monto.
 
 ## Evitar que una respuesta vieja vuelva a aparecer
 
@@ -291,6 +297,11 @@ Después se comprueban cero y fraccionarios enviados a consultar. Los controles 
 ```tsx
 setError("");
 if (convert && result?.date === date) {
+  if (!Number.isFinite(numericAmount * Number(result.value))) {
+    setConversion(null);
+    setError("No es posible calcular una equivalencia finita con este monto. Ingresa un monto menor");
+    return;
+  }
   setConversion(numericAmount * Number(result.value));
   return;
 }
@@ -298,7 +309,7 @@ if (convert && result?.date === date) {
 
 Primero se retira un aviso anterior. Luego se exigen dos cosas: que sea una conversión y que el dato disponible corresponda a la fecha elegida. Si `result` es `null`, `result?.date` da `undefined` y no coincide.
 
-La multiplicación se guarda y el `return` evita iniciar la petición. No existe un almacenamiento histórico general: solo se reutiliza el objeto disponible en el estado de este formulario.
+Solo se guarda una multiplicación finita. Si desborda, se retira la conversión, se muestra el aviso y se conserva `result`. Ambos recorridos terminan sin petición. No existe un almacenamiento histórico general: solo se reutiliza el objeto disponible en el estado de este formulario.
 
 ### Esperar y guardar la respuesta
 
@@ -311,6 +322,10 @@ try {
   const observation = observations.find(({ indexDateString }) =>
     indexDateString === date.split("-").reverse().join("-"));
   setResult(observation ? { date, value: observation.value, amount: numericAmount } : null);
+  if (observation && !Number.isFinite(numericAmount * Number(observation.value))) {
+    setError("No es posible calcular una equivalencia finita con este monto. Ingresa un monto menor");
+    return;
+  }
   if (convert && observation) setConversion(numericAmount * Number(observation.value));
   if (!observation) setError("Sin datos de UF para la fecha seleccionada.");
 } catch (error) {
@@ -348,7 +363,7 @@ La ref conserva un objeto entre renders y permite actualizar `.current` sin prog
 
 Esta expresión comprueba que exista `result` y que no haya una conversión. Solo entonces devuelve la sección de consulta. Los puntos suspensivos representan aquí el contenido ya explicado, no código para copiar.
 
-Dentro del bloque, `amountConfirmed && Number.isInteger(result.amount) && result.amount === numericAmount` evita presentar un total de consulta para un monto que todavía se edita o que ya cambió. La fecha y el valor unitario pueden seguir disponibles para una próxima conversión.
+Dentro del bloque, `amountConfirmed && Number.isInteger(result.amount) && result.amount === numericAmount` evita presentar un total de consulta para un monto que todavía se edita o que ya cambió. Además, `Number.isFinite(result.amount * Number(result.value))` impide presentar un total no finito. La fecha y el valor unitario pueden seguir disponibles para una próxima conversión.
 
 `conversion !== null` se utiliza en el otro bloque. La comparación explícita distingue ausencia de resultado de un valor numérico. Finalmente, `Intl.NumberFormat(...).format(...)` transforma ese número en texto para mostrarlo; no consulta la API ni modifica el precio unitario.
 
