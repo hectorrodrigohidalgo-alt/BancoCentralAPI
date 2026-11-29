@@ -37,6 +37,11 @@ export default function UfForm() {
     }
     setError("");
     if (convert && result?.date === date) {
+      if (!Number.isFinite(numericAmount * Number(result.value))) {
+        setConversion(null);
+        setError("No es posible calcular una equivalencia finita con este monto. Ingresa un monto menor");
+        return;
+      }
       setConversion(numericAmount * Number(result.value));
       return;
     }
