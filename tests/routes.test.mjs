@@ -30,6 +30,36 @@ test("Rechaza fechas omitidas o vacías con HTTP 400 sin consultar al proveedor"
   }
 });
 
+test("Rechaza formatos distintos de YYYY-MM-DD sin consultar al proveedor", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-12T01:00:00Z") });
+  const fetchMock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ Codigo: 0, Series: { Obs: [] } }),
+  );
+  const { GET } = await import("../src/app/api/[indicator]/route.ts");
+
+  for (const indicator of ["uf", "dollar"]) {
+    for (const parameter of ["startDate", "endDate"]) {
+      for (const invalid of [
+        "01-11-2026", "2026/11/01", "2026-1-01", "2026-11-1",
+        "26-11-01", "20261101", "ayer", "2026-11-01T00:00:00Z",
+        " 2026-11-01", "2026-11-01 ", "2026-11-01\n", "   ",
+      ]) {
+        const query = new URLSearchParams({ startDate: "2026-11-01", endDate: "2026-11-11" });
+        query.set(parameter, invalid);
+        const url = `http://localhost/api/${indicator}?${query}`;
+        const response = await GET(new Request(url), {
+          params: Promise.resolve({ indicator }),
+        });
+        assert.equal(response.status, 400, url);
+        assert.deepEqual(await response.json(), {
+          error: "Las fechas deben ser válidas y tener formato YYYY-MM-DD",
+        }, url);
+        assert.equal(fetchMock.mock.callCount(), 0, url);
+      }
+    }
+  }
+});
+
 test("Delega dólar al handler correspondiente y rechaza indicadores desconocidos sin consultar al proveedor", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-12T01:00:00Z") });
   const observations = [{ indexDateString: "03-11-2026", value: "952.50", statusCode: "OK" }];

@@ -2,7 +2,10 @@ export function validateDateRange(startDate: string, endDate: string, today: str
   if (!startDate || !endDate) {
     return "Debes enviar ambas fechas";
   }
-  // El orden se comprueba primero para conservar la prioridad del mensaje en ambas capas.
+  if ([startDate, endDate].some((date) => date.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(date))) {
+    return "Las fechas deben ser válidas y tener formato YYYY-MM-DD";
+  }
+  // El rango invertido tiene prioridad sobre las fechas futuras en ambas capas.
   if (startDate > endDate) {
     return "La fecha inicial no puede ser posterior a la fecha final";
   }
