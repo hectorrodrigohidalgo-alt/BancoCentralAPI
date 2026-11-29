@@ -26,6 +26,36 @@ test("Convierte 2,5 y 2.5 por $100.001 conservando fecha y valor UF", async ({ p
   }
 });
 
+test("Deshabilita ambas acciones al editar y habilita únicamente la correspondiente al salir con coma o punto", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-12T01:00:00Z"));
+  await page.route("**/api/dollar?*", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/uf?*", (route) => route.fulfill({ json: [
+    { indexDateString: "11-11-2026", value: "40000.25", statusCode: "OK" },
+  ] }));
+  await page.goto("/");
+  const form = page.getByRole("form", { name: "Consulta y conversión UF", exact: true });
+  const amount = form.getByLabel("Monto en UF", { exact: true });
+  const consult = form.getByRole("button", { name: "Consultar UF", exact: true });
+  const convert = form.getByRole("button", { name: "Convertir", exact: true });
+  for (const [value, action] of [["2,0", "consult"], ["2,5", "convert"], ["2.0", "consult"], ["2.5", "convert"]]) {
+    await amount.fill("");
+    for (const character of value) {
+      await amount.pressSequentially(character);
+      await expect(consult).toBeDisabled();
+      await expect(convert).toBeDisabled();
+    }
+    await expect(amount).toHaveValue(value);
+    await amount.press("Tab");
+    if (action === "consult") {
+      await expect(consult).toBeEnabled();
+      await expect(convert).toBeDisabled();
+    } else {
+      await expect(consult).toBeDisabled();
+      await expect(convert).toBeEnabled();
+    }
+  }
+});
+
 test("Convierte montos decimales positivos sin realizar otra consulta", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-12T01:00:00Z"));
   await page.route("**/api/dollar?*", (route) => route.fulfill({ json: [] }));
