@@ -61,7 +61,16 @@ Una lista vacía con HTTP 200 significa que la consulta terminó correctamente, 
 | Rango rechazado | HTTP 400 y `{ "error": "..." }`. |
 | Fallo del proveedor o de su consulta | HTTP 502 y un aviso genérico. |
 
-El formulario añade la comprobación de fecha vacía. El validador compartido compara el orden y las fechas futuras; no implementa una validación exhaustiva de cualquier texto arbitrario como fecha. Asimismo, el operador `!` al leer los parámetros de la URL es una afirmación para TypeScript, no una validación HTTP adicional.
+La validación compartida se aplica a `/api/uf` y `/api/dollar` antes de consultar al proveedor. Se comprueba en este orden y se devuelve HTTP 400 con `{ "error": mensaje }` al primer problema:
+
+| Condición | Mensaje |
+| --- | --- |
+| Algún parámetro omitido o vacío | Debes enviar ambas fechas |
+| Formato distinto de `YYYY-MM-DD` o fecha inexistente | Las fechas deben ser válidas y tener formato YYYY-MM-DD |
+| Inicio posterior al fin | La fecha inicial no puede ser posterior a la fecha final |
+| Alguna fecha posterior a hoy en Santiago | Las fechas no pueden ser posteriores a hoy |
+
+No se recortan espacios ni se normalizan las fechas recibidas. Se rechazan días inexistentes, como `2026-02-30` o `1900-02-29`; se aceptan fechas bisiestas válidas, como `2000-02-29` y `2024-02-29`. Corregir los parámetros permite consultar de nuevo y recibir la respuesta habitual. El operador `!` al leer los parámetros de la URL es una afirmación para TypeScript; la validación al ejecutar la realiza `validateDateRange`.
 
 ## La consulta al proveedor
 
@@ -137,7 +146,7 @@ if (validationError) {
 
 `Response.json` construye la respuesta HTTP: el primer objeto es su contenido y el segundo configura opciones como el estado. `return` termina el handler con esa respuesta, evitando el acceso al proveedor.
 
-La función compartida compara inicio y fin, y después las fechas con hoy. Para cadenas completas con formato `YYYY-MM-DD`, el orden de sus caracteres coincide con el orden de las fechas. Esa comparación no convierte una cadena arbitraria en una fecha válida; por eso no debe confundirse con una validación completa del formato.
+La función compartida comprueba presencia y formato y luego interpreta cada fecha en UTC: si no puede interpretarla o su representación ISO no coincide con el texto recibido, la rechaza. Después compara inicio y fin y, finalmente, las fechas con hoy en Santiago. Para fechas válidas en formato `YYYY-MM-DD`, el orden de sus caracteres coincide con el orden de las fechas. Por eso el aviso de rango invertido conserva la prioridad sobre el aviso de fechas futuras.
 
 ```ts
 try {

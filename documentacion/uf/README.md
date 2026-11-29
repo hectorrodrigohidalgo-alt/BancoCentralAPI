@@ -33,7 +33,7 @@ El formulario empieza con la fecha de hoy, monto vacío y ambos botones deshabil
 | [uf-route.ts](../../src/routes/uf-route.ts) | Valida el rango y responde por HTTP para UF. |
 | [uf.ts](../../src/lib/uf.ts) | Consulta la serie UF del Banco Central desde el servidor. |
 | [dates.ts](../../src/lib/dates.ts) | Calcula hoy en la zona horaria de Santiago. |
-| [date-range-validation.ts](../../src/lib/date-range-validation.ts) | Comprueba orden del rango y fechas posteriores a hoy. |
+| [date-range-validation.ts](../../src/lib/date-range-validation.ts) | Comprueba presencia, formato y existencia de fechas, orden del rango y fechas posteriores a hoy en Santiago. |
 | [globals.css](../../src/app/globals.css) | Incluye los estilos de `.uf-form`. |
 
 ## Vocabulario mínimo

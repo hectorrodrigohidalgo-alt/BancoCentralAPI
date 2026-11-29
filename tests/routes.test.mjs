@@ -124,6 +124,41 @@ test("Acepta fechas válidas, incluido el 29 de febrero bisiesto, al corregir un
   }
 });
 
+test("Conserva los avisos de rango invertido y fechas futuras, su prioridad y hoy en Santiago", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-12T01:00:00Z") });
+  const observations = [{ indexDateString: "11-11-2026", value: "40000.25", statusCode: "OK" }];
+  const fetchMock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ Codigo: 0, Series: { Obs: observations } }),
+  );
+  const { GET } = await import("../src/app/api/[indicator]/route.ts");
+
+  for (const indicator of ["uf", "dollar"]) {
+    fetchMock.mock.resetCalls();
+    const context = { params: Promise.resolve({ indicator }) };
+    for (const [startDate, endDate, message] of [
+      ["2026-11-10", "2026-11-02", "La fecha inicial no puede ser posterior a la fecha final"],
+      ["2026-11-20", "2026-11-19", "La fecha inicial no puede ser posterior a la fecha final"],
+      ["2026-11-12", "2026-11-11", "La fecha inicial no puede ser posterior a la fecha final"],
+      ["2026-11-11", "2026-11-12", "Las fechas no pueden ser posteriores a hoy"],
+      ["2026-11-12", "2026-11-12", "Las fechas no pueden ser posteriores a hoy"],
+    ]) {
+      const query = new URLSearchParams({ startDate, endDate });
+      const url = `http://localhost/api/${indicator}?${query}`;
+      const rejected = await GET(new Request(url), context);
+      assert.equal(rejected.status, 400, url);
+      assert.deepEqual(await rejected.json(), { error: message }, url);
+      assert.equal(fetchMock.mock.callCount(), 0, url);
+    }
+
+    const today = await GET(new Request(
+      `http://localhost/api/${indicator}?startDate=2026-11-11&endDate=2026-11-11`,
+    ), context);
+    assert.equal(today.status, 200);
+    assert.deepEqual(await today.json(), observations);
+    assert.equal(fetchMock.mock.callCount(), 1);
+  }
+});
+
 test("Delega dólar al handler correspondiente y rechaza indicadores desconocidos sin consultar al proveedor", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-12T01:00:00Z") });
   const observations = [{ indexDateString: "03-11-2026", value: "952.50", statusCode: "OK" }];
