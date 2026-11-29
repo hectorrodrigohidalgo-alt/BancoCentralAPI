@@ -47,8 +47,9 @@ export default function UfForm() {
       if (requestedRevision !== formRevision.current) return;
       const observation = observations.find(({ indexDateString }) => indexDateString === date.split("-").reverse().join("-"));
       setResult(observation ? { date, value: observation.value, amount: numericAmount } : null);
-      if (!convert && observation && !Number.isFinite(numericAmount * Number(observation.value))) {
+      if (observation && !Number.isFinite(numericAmount * Number(observation.value))) {
         setError("No es posible calcular una equivalencia finita con este monto. Ingresa un monto menor");
+        return;
       }
       if (convert && observation) setConversion(numericAmount * Number(observation.value));
       if (!observation) setError("Sin datos de UF para la fecha seleccionada.");
