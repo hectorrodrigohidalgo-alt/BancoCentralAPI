@@ -2,6 +2,29 @@ import { expect, test } from "@playwright/test";
 
 test.use({ timezoneId: "Asia/Tokyo" });
 
+test("Interpreta 1.000 como una UF", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-12T01:00:00Z"));
+  await page.route("**/api/dollar?*", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/uf?*", (route) => {
+    const date = new URL(route.request().url()).searchParams.get("startDate")!;
+    return route.fulfill({ json: [{ indexDateString: date.split("-").reverse().join("-"), value: "40000.25", statusCode: "OK" }] });
+  });
+  await page.goto("/");
+  const form = page.getByRole("form", { name: "Consulta y conversión UF", exact: true });
+  await form.getByLabel("Fecha UF", { exact: true }).fill("2026-11-10");
+  const amount = form.getByLabel("Monto en UF", { exact: true });
+  await amount.pressSequentially("1.000");
+  await expect(amount).toHaveValue("1.000");
+  await amount.press("Tab");
+  await expect(form.getByRole("button", { name: "Consultar UF", exact: true })).toBeEnabled();
+  await expect(form.getByRole("button", { name: "Convertir", exact: true })).toBeDisabled();
+  await form.getByRole("button", { name: "Consultar UF", exact: true }).click();
+  const result = form.getByRole("region", { name: "Resultado de consulta UF", exact: true });
+  await expect(result).toContainText("Equivalencia de 1 UF: $40.000");
+  await expect(result.locator("time")).toHaveText("10-11-2026");
+  await expect(result).toContainText("1 UF: $40.000,25");
+});
+
 test("Rechaza separadores mezclados o repetidos sin consultar", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-12T01:00:00Z"));
   await page.route("**/api/dollar?*", (route) => route.fulfill({ json: [] }));
