@@ -47,6 +47,9 @@ export default function UfForm() {
       if (requestedRevision !== formRevision.current) return;
       const observation = observations.find(({ indexDateString }) => indexDateString === date.split("-").reverse().join("-"));
       setResult(observation ? { date, value: observation.value, amount: numericAmount } : null);
+      if (!convert && observation && !Number.isFinite(numericAmount * Number(observation.value))) {
+        setError("No es posible calcular una equivalencia finita con este monto. Ingresa un monto menor");
+      }
       if (convert && observation) setConversion(numericAmount * Number(observation.value));
       if (!observation) setError("Sin datos de UF para la fecha seleccionada.");
     } catch (error) {
@@ -90,7 +93,7 @@ export default function UfForm() {
       {isLoading && <p role="status">Cargando…</p>}
       {error && <p role="alert">{error}</p>}
       {result && conversion === null && <section aria-label="Resultado de consulta UF">
-        {amountConfirmed && Number.isInteger(result.amount) && result.amount === numericAmount && <p><strong>
+        {amountConfirmed && Number.isInteger(result.amount) && result.amount === numericAmount && Number.isFinite(result.amount * Number(result.value)) && <p><strong>
           Equivalencia de {result.amount} UF: {new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP" }).format(result.amount * Number(result.value))}
         </strong></p>}
         <time dateTime={result.date}>{result.date.split("-").reverse().join("-")}</time>

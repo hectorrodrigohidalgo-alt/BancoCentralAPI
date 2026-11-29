@@ -2,6 +2,42 @@ import { expect, test } from "@playwright/test";
 
 test.use({ timezoneId: "Asia/Tokyo" });
 
+test("Consultar UF avisa ante desbordamiento entero, oculta equivalencias inválidas o anteriores, conserva fecha y valor UF y permite recuperarse", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-12T01:00:00Z"));
+  await page.route("**/api/dollar?*", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/uf?*", (route) => {
+    const date = new URL(route.request().url()).searchParams.get("startDate")!;
+    return route.fulfill({ json: [{ indexDateString: date.split("-").reverse().join("-"), value: "40000.25", statusCode: "OK" }] });
+  });
+  await page.goto("/");
+  const form = page.getByRole("form", { name: "Consulta y conversión UF", exact: true });
+  await form.getByLabel("Fecha UF", { exact: true }).fill("2026-11-10");
+  const amount = form.getByLabel("Monto en UF", { exact: true });
+  const consult = form.getByRole("button", { name: "Consultar UF", exact: true });
+  const result = form.getByRole("region", { name: "Resultado de consulta UF", exact: true });
+  await amount.fill("2");
+  await amount.blur();
+  await consult.click();
+  await expect(result).toContainText("Equivalencia de 2 UF: $80.001");
+  await amount.fill("1e308");
+  await amount.blur();
+  await expect(consult).toBeEnabled();
+  await expect(form.getByRole("button", { name: "Convertir", exact: true })).toBeDisabled();
+  await consult.click();
+  await expect(form.getByRole("alert")).toHaveText("No es posible calcular una equivalencia finita con este monto. Ingresa un monto menor");
+  await expect(form.getByText(/^Equivalencia/)).toHaveCount(0);
+  await expect(form).not.toContainText(/∞|Infinity|NaN/);
+  await expect(result.locator("time")).toHaveText("10-11-2026");
+  await expect(result).toContainText("1 UF: $40.000,25");
+  await amount.fill("3");
+  await amount.blur();
+  await consult.click();
+  await expect(form.getByRole("alert")).toHaveCount(0);
+  await expect(result).toContainText("Equivalencia de 3 UF: $120.001");
+  await expect(result.locator("time")).toHaveText("10-11-2026");
+  await expect(result).toContainText("1 UF: $40.000,25");
+});
+
 test("Interpreta 1.000 como una UF", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-12T01:00:00Z"));
   await page.route("**/api/dollar?*", (route) => route.fulfill({ json: [] }));
