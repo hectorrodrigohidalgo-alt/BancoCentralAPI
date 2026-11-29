@@ -15,7 +15,9 @@ Código principal: [uf-form.tsx](../../src/app/uf-form.tsx).
 | `isLoading` | Indica que hay una petición en curso. |
 | `formRevision` | Contador de ediciones, conservado con `useRef`. |
 
-El monto se guarda como texto porque un campo de entrada también puede estar vacío. `Number(amount)` produce el número usado para comprobarlo y calcular.
+El campo usa `type="text"` y guarda el monto como texto para conservar la coma o el punto decimal, incluso mientras se escribe. `Number(amount.replace(",", "."))` interpreta ambos separadores de forma equivalente para validar, elegir la acción y calcular, sin cambiar el texto visible.
+
+Una única coma o punto siempre representa decimales: `1.000` significa una UF, mientras que `1000` significa mil UF. No se admiten separadores de miles.
 
 `result.amount` es una copia del monto en el momento de la consulta. No es una referencia al texto que el usuario esté editando después.
 
@@ -24,7 +26,7 @@ El monto se guarda como texto porque un campo de entrada también puede estar va
 Estas son las condiciones del código:
 
 ```tsx
-const numericAmount = Number(amount);
+const numericAmount = Number(amount.replace(",", "."));
 const validAmount = !isLoading && amountConfirmed && Number.isFinite(numericAmount) && numericAmount > 0;
 const canConsult = validAmount && Number.isInteger(numericAmount);
 const canConvert = validAmount && !Number.isInteger(numericAmount);
@@ -36,11 +38,12 @@ const canConvert = validAmount && !Number.isInteger(numericAmount);
 | --- | --- | --- |
 | Vacío, cero o negativo | Deshabilitado | Deshabilitado |
 | `100`, `1000`, `10000` | Habilitado | Deshabilitado |
-| `2.0` | Habilitado | Deshabilitado |
-| `2.5` o `0.5` | Deshabilitado | Habilitado |
+| `2,0`, `2.0` o `1.000` | Habilitado | Deshabilitado |
+| `2,5`, `2.5`, `0,5` o `0.5` | Deshabilitado | Habilitado |
 | No finito | Deshabilitado | Deshabilitado |
+| Separadores mezclados o repetidos, como `2,5.0`, `2,,5` o `2..5` | Deshabilitado | Deshabilitado |
 
-La clasificación depende del valor, no de cómo se escribió: `Number("2.0")` vale `2` y es entero.
+La clasificación depende del valor, no de cómo se escribió: tras normalizar la coma, tanto `2,0` como `2.0` valen `2` y son enteros. Los formatos mezclados o repetidos producen `NaN` y mantienen ambas acciones deshabilitadas al salir del campo, sin consultar.
 
 `onChange` actualiza el texto, marca `amountConfirmed` como `false` y retira la conversión. `onBlur`, que ocurre al salir del campo, lo marca como `true`. Por eso escribir un número no habilita inmediatamente una acción.
 
@@ -88,6 +91,8 @@ Ejemplos con un valor unitario de `$40.000,25`:
 
 | Monto | Multiplicación | Total presentado |
 | --- | --- | --- |
+| `2,0` o `2.0` UF | `2 * 40000.25` | $80.001 |
+| `2,5` o `2.5` UF | `2.5 * 40000.25` | $100.001 |
 | 100 UF | `100 * 40000.25` | $4.000.025 |
 | 1000 UF | `1000 * 40000.25` | $40.000.250 |
 | 10000 UF | `10000 * 40000.25` | $400.002.500 |
@@ -135,9 +140,8 @@ Este es el bloque real, separado en más líneas para leerlo:
 
 ```tsx
 <input
-  type="number"
+  type="text"
   name="ufAmount"
-  step="any"
   value={amount}
   onChange={(event) => {
     formRevision.current += 1;
@@ -151,13 +155,12 @@ Este es el bloque real, separado en más líneas para leerlo:
 
 | Instrucción | Explicación |
 | --- | --- |
-| `type="number"` | Solicita al navegador un control para números. Su propiedad `value` sigue siendo texto. |
+| `type="text"` | Conserva lo escrito, incluidos coma y punto. El componente interpreta y valida el monto. |
 | `name="ufAmount"` | Da nombre al campo dentro de un formulario; no declara una variable JavaScript. |
-| `step="any"` | Permite incrementos fraccionarios, en lugar de imponer un paso entero. |
 | `value={amount}` | El texto visible se obtiene del estado de React. Por eso se llama campo controlado. |
 | `onChange={(event) => ...}` | Registra el código que React ejecuta cuando cambia el contenido del campo. |
 | `event.currentTarget` | Es el input donde se registró este manejador. |
-| `.value` | Lee su texto actual, por ejemplo `"100"` o `"2.5"`. |
+| `.value` | Lee su texto actual, por ejemplo `"100"`, `"2,5"` o `"2.5"`. |
 | `formRevision.current += 1` | Suma uno al contador que invalida peticiones anteriores. |
 | `setAmount(...)` | Solicita guardar el nuevo texto para el siguiente render. |
 | `setAmountConfirmed(false)` | Indica que ese texto todavía se está editando. |

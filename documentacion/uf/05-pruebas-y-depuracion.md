@@ -12,6 +12,10 @@
 
 Las pruebas E2E usan un navegador para interactuar con campos y botones. Las pruebas de integración de UF invocan funciones del servidor y handlers, sustituyendo la respuesta externa.
 
+Para montos decimales, `pressSequentially` escribe carácter por carácter y `toHaveValue` comprueba que se conserve el separador. Esto detecta que `2,0` termine convertido en `20`, algo que no se demuestra rellenando solo valores con punto.
+
+Los casos de 5.1.1 cubren equivalencias con coma y punto, botones durante la escritura y al salir, montos inválidos sin consultas, separadores mezclados o repetidos, `1.000` como una UF y reutilización del valor al modificar el monto. Al contar peticiones, distinguen la carga automática del KPI de la consulta del formulario.
+
 ## Ejecutarlas
 
 Desde la raíz del repositorio, con las dependencias instaladas:
@@ -61,7 +65,7 @@ El resultado esperado se escribe explícitamente. Por ejemplo, la prueba de 100 
 
 Sigue estas preguntas en orden:
 
-1. ¿El monto está vacío, es cero, negativo o no finito? Ninguna acción debería habilitarse.
+1. ¿El monto está vacío, es cero, negativo, no finito o tiene separadores mezclados o repetidos? Ninguna acción debería habilitarse.
 2. ¿Saliste del campo? `amountConfirmed` todavía es falso mientras editas. Puedes pulsar Tab.
 3. ¿Hay una petición en curso? `isLoading` bloquea las acciones.
 4. ¿El valor es entero? Solo debería habilitarse «Consultar UF».
