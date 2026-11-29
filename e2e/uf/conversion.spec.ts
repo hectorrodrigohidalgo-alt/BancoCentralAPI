@@ -2,6 +2,42 @@ import { expect, test } from "@playwright/test";
 
 test.use({ timezoneId: "Asia/Tokyo" });
 
+test("Reutiliza la UF e invalida la equivalencia al modificar el monto con coma o punto", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-12T01:00:00Z"));
+  await page.route("**/api/dollar?*", (route) => route.fulfill({ json: [] }));
+  const queries: string[] = [];
+  await page.route("**/api/uf?*", (route) => {
+    const date = new URL(route.request().url()).searchParams.get("startDate")!;
+    queries.push(date);
+    return route.fulfill({ json: [{ indexDateString: date.split("-").reverse().join("-"),
+      value: date === "2026-11-10" ? "40000.25" : "39999.50", statusCode: "OK" }] });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "UF de hoy", exact: true })).toContainText("$39.999,50");
+  const form = page.getByRole("form", { name: "Consulta y conversión UF", exact: true });
+  await form.getByLabel("Fecha UF", { exact: true }).fill("2026-11-10");
+  const amount = form.getByLabel("Monto en UF", { exact: true });
+  await amount.fill("1");
+  await amount.blur();
+  await form.getByRole("button", { name: "Consultar UF", exact: true }).click();
+  await expect(form).toContainText("Equivalencia de 1 UF: $40.000");
+  expect(queries).toEqual(["2026-11-11", "2026-11-10"]);
+  for (const [value, pesos] of [["2,5", "$100.001"], ["3.5", "$140.001"], ["2.5", "$100.001"], ["3,5", "$140.001"]]) {
+    await amount.fill("");
+    await amount.pressSequentially(value);
+    await expect(amount).toHaveValue(value);
+    await expect(form.getByText(/^Equivalencia/)).toHaveCount(0);
+    await amount.press("Tab");
+    await expect(form.getByText(/^Equivalencia/)).toHaveCount(0);
+    await form.getByRole("button", { name: "Convertir", exact: true }).click();
+    const result = form.getByRole("region", { name: "Resultado de conversión UF", exact: true });
+    await expect(result).toContainText(`Equivalencia: ${pesos}`);
+    await expect(result.locator("time")).toHaveText("10-11-2026");
+    await expect(result).toContainText("Valor UF utilizado: $40.000,25");
+    expect(queries).toEqual(["2026-11-11", "2026-11-10"]);
+  }
+});
+
 test("Convierte 2,5 y 2.5 por $100.001 conservando fecha y valor UF", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-12T01:00:00Z"));
   await page.route("**/api/dollar?*", (route) => route.fulfill({ json: [] }));
