@@ -1,4 +1,7 @@
 export function validateDateRange(startDate: string, endDate: string, today: string): string | null {
+  if (!startDate || !endDate) {
+    return "Debes enviar ambas fechas";
+  }
   // El orden se comprueba primero para conservar la prioridad del mensaje en ambas capas.
   if (startDate > endDate) {
     return "La fecha inicial no puede ser posterior a la fecha final";

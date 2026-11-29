@@ -1,6 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+test("Rechaza fechas omitidas o vacías con HTTP 400 sin consultar al proveedor", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-12T01:00:00Z") });
+  const fetchMock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ Codigo: 0, Series: { Obs: [] } }),
+  );
+  const { GET } = await import("../src/app/api/[indicator]/route.ts");
+
+  for (const indicator of ["uf", "dollar"]) {
+    for (const query of [
+      "",
+      "startDate=",
+      "endDate=",
+      "startDate=&endDate=",
+      "startDate=2026-11-01",
+      "endDate=2026-11-11",
+      "startDate=&endDate=2026-11-11",
+      "startDate=2026-11-01&endDate=",
+    ]) {
+      const url = `http://localhost/api/${indicator}?${query}`;
+      const response = await GET(new Request(url), {
+        params: Promise.resolve({ indicator }),
+      });
+      assert.equal(response.status, 400, url);
+      assert.deepEqual(await response.json(), { error: "Debes enviar ambas fechas" }, url);
+      assert.equal(fetchMock.mock.callCount(), 0, url);
+    }
+  }
+});
+
 test("Delega dólar al handler correspondiente y rechaza indicadores desconocidos sin consultar al proveedor", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-11-12T01:00:00Z") });
   const observations = [{ indexDateString: "03-11-2026", value: "952.50", statusCode: "OK" }];
