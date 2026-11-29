@@ -208,3 +208,27 @@ test("Consulta la equivalencia de montos enteros con ceros a la derecha", async 
     await expect(form.getByLabel("Monto en UF", { exact: true })).toHaveValue(amount);
   }
 });
+
+test("Consulta 2,0 y 2.0 por $80.001 conservando fecha y valor UF", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-12T01:00:00Z"));
+  await page.route("**/api/dollar?*", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/uf?*", (route) => {
+    const date = new URL(route.request().url()).searchParams.get("startDate")!;
+    return route.fulfill({ json: [{ indexDateString: date.split("-").reverse().join("-"), value: "40000.25", statusCode: "OK" }] });
+  });
+  await page.goto("/");
+  const form = page.getByRole("form", { name: "Consulta y conversión UF", exact: true });
+  await form.getByLabel("Fecha UF", { exact: true }).fill("2026-11-10");
+  const amount = form.getByLabel("Monto en UF", { exact: true });
+  for (const value of ["2,0", "2.0"]) {
+    await amount.fill("");
+    await amount.pressSequentially(value);
+    await expect(amount).toHaveValue(value);
+    await amount.press("Tab");
+    await form.getByRole("button", { name: "Consultar UF", exact: true }).click();
+    const result = form.getByRole("region", { name: "Resultado de consulta UF", exact: true });
+    await expect(result).toContainText("Equivalencia de 2 UF: $80.001");
+    await expect(result.locator("time")).toHaveText("10-11-2026");
+    await expect(result).toContainText("1 UF: $40.000,25");
+  }
+});

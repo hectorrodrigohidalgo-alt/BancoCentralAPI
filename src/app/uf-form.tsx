@@ -14,7 +14,7 @@ export default function UfForm() {
   const [amountConfirmed, setAmountConfirmed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const formRevision = useRef(0);
-  const numericAmount = Number(amount);
+  const numericAmount = Number(amount.replace(",", "."));
   const validAmount = !isLoading && amountConfirmed && Number.isFinite(numericAmount) && numericAmount > 0;
   const canConsult = validAmount && Number.isInteger(numericAmount);
   const canConvert = validAmount && !Number.isInteger(numericAmount);
@@ -73,7 +73,7 @@ export default function UfForm() {
         }} />
       </label>
       <label>
-        Monto en UF <input type="number" name="ufAmount" step="any" value={amount} onChange={(event) => {
+        Monto en UF <input type="text" name="ufAmount" value={amount} onChange={(event) => {
           formRevision.current += 1;
           setAmount(event.currentTarget.value);
           setAmountConfirmed(false);
