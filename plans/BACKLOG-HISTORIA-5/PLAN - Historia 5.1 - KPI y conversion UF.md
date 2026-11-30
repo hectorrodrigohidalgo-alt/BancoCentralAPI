@@ -25,12 +25,21 @@ Como visitante, quiero ver al iniciar el valor vigente de la UF con su fecha y, 
 
 ## Verificación
 
+**Cierre técnico y documental completado el 29-11-2026**, tras revisión independiente, resolución del hallazgo de pruebas, validación automática y aprobación visual explícita del usuario. Evidencias en el [plan de revisión y cierre](PLAN%20-%20Historia%205.1%20-%20Revision%20y%20cierre%20UF.md). El usuario solicitó posteriormente crear y publicar los commits; el resultado de Git se informa en esta conversación.
+
+- [x] Validación actual del 29-11-2026 tras 5.1.1, 5.1.2 y 5.1.3: 73 E2E aprobadas (33 UF y 40 restantes), 24 pruebas de integración, lint y tipos; todos los comandos terminaron con salida 0.
+- [x] Revisión independiente desde un contexto nuevo (`revision_uf`): sin defectos adicionales confirmados de aplicación; un hallazgo P2 de aislamiento de pruebas del dólar.
+- [x] Cierre de la regresión automática tras los tres ciclos de aislamiento: pruebas de carga, error y respuestas vacías del dólar acotadas a su formulario, con UF simulada y expectativas conservadas. Suite completa: 73 E2E aprobadas en 48,7 s, integración: 24 aprobadas, lint y tipos sin errores; todos con salida 0 el 29-11-2026.
+- [x] Revisión visual conjunta final tras las correcciones en 1440, 390 y 320 px: nueve capturas de inicio, consulta y conversión, sin cortes en controles o resultados UF ni desplazamiento horizontal. Evidencia enlazada en el plan de revisión y cierre y aprobada explícitamente por el usuario en esta conversación.
+
+### Antecedentes anteriores a la validación actual
+
+- La ejecución antigua registró 20 fallos del dólar y 23 E2E UF aprobadas, con cierre interrumpido. Los 20 fallos no se reprodujeron en la suite actual; no se consideran problemas actuales confirmados por ese antecedente.
 - [x] Última suite E2E completa, anterior al ajuste de equivalencias de montos enteros: 62 pruebas aprobadas, incluidas 22 de UF y la regresión del dashboard del dólar.
 - [x] Tras el ajuste de equivalencias de montos enteros: 23 pruebas UF aprobadas, incluidos 100, 1000 y 10000 UF.
 - [x] Integración: 19 pruebas aprobadas.
 - [x] Lint completo y comprobación de tipos aprobados.
-- [ ] Revisión visual conjunta en escritorio y móvil: jerarquía del KPI, fecha encima del valor, formulario secundario y presentación de los resultados.
-- [ ] Revisión desde un contexto nuevo antes de cerrar la historia.
+- [x] Revisión visual conjunta en escritorio y móvil: jerarquía del KPI, fecha encima del valor, formulario secundario y presentación de los resultados. Se revisaron anchos de 1440, 390 y 320 px y se ajustaron etiquetas y separación de los controles.
 
 ## Out of scope
 
