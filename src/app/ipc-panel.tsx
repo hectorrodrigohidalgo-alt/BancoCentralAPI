@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { IpcObservation } from "../lib/ipc";
+import { getInflationTarget } from "../lib/inflation-target";
 import IndicatorChart from "./indicator-chart";
 
 export default function IpcPanel() {
@@ -10,14 +11,7 @@ export default function IpcPanel() {
   const [observations, setObservations] = useState<IpcObservation[]>([]);
   const [isEmpty, setIsEmpty] = useState(false);
   const [hasError, setHasError] = useState(false);
-  const inflationTarget: number | [number, number] | undefined = year === "1991" ? [15, 20] : year === "2018" ? 3 : undefined;
-  const targetSource = year === "1991" ? {
-    name: "Banco Central de Chile — Economía Chilena, diciembre 2008, cuadro 2",
-    url: "https://www.bcentral.cl/documents/33528/133333/bcch_archivo_104215_es.pdf#page=38",
-  } : {
-    name: "Banco Central de Chile — Memoria Anual 2018",
-    url: "https://si2.bcentral.cl/public/publicaciones_digitales/memoriaanual2018/4-politica-monetaria/",
-  };
+  const target = getInflationTarget(Number(year));
   useEffect(() => {
     let active = true;
     void fetch("/api/ipc")
@@ -70,13 +64,13 @@ export default function IpcPanel() {
       </label>}
       {hasError && <p role="alert">No fue posible consultar el IPC. Intenta nuevamente.</p>}
       {isEmpty && <p role="status">Sin datos de IPC para el año seleccionado.</p>}
-      {observations.length > 0 && <IndicatorChart indicator="ipc" result={{ mode: "single", observations }} inflationTarget={inflationTarget} />}
-      {observations.length > 0 && inflationTarget === undefined && <p role="status">
+      {observations.length > 0 && <IndicatorChart indicator="ipc" result={{ mode: "single", observations }} inflationTarget={target?.value} inflationTargetHorizon={target?.horizon} />}
+      {observations.length > 0 && target === undefined && <p role="status">
         No hay una meta de inflación documentada para {year} en este sitio.
       </p>}
-      {observations.length > 0 && inflationTarget !== undefined && <p>Fuente: <a
-        href={targetSource.url}
-      >{targetSource.name}</a></p>}
+      {observations.length > 0 && target !== undefined && <p>Fuente: <a
+        href={target.source.url}
+      >{target.source.name}</a></p>}
     </section>
   );
 }

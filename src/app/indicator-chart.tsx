@@ -14,7 +14,7 @@ type ChartResult =
   | { mode: "single"; observations: DollarObservation[] }
   | { mode: "comparison"; periods: DollarPeriodResult[] };
 
-export default function IndicatorChart({ result, indicator, inflationTarget }: { result: ChartResult; indicator: "dollar" | "uf" | "ipc"; inflationTarget?: number | [number, number] }) {
+export default function IndicatorChart({ result, indicator, inflationTarget, inflationTargetHorizon }: { result: ChartResult; indicator: "dollar" | "uf" | "ipc"; inflationTarget?: number | [number, number]; inflationTargetHorizon?: "december" | "continuous" }) {
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const chart = init(container.current!, undefined, { renderer: "svg" });
@@ -22,6 +22,7 @@ export default function IndicatorChart({ result, indicator, inflationTarget }: {
     let option: EChartsOption;
     if (result.mode === "single") {
       const label = indicator === "ipc" ? "IPC en doce meses" : indicator === "uf" ? "UF" : "Dólar observado";
+      const targetSuffix = inflationTargetHorizon === "december" ? ` (diciembre ${result.observations[0]?.indexDateString.slice(-4)})` : "";
       option = {
         aria: { enabled: true },
         tooltip: { trigger: "axis", formatter: indicator === "ipc" ? (params) => {
@@ -37,10 +38,10 @@ export default function IndicatorChart({ result, indicator, inflationTarget }: {
           indicator === "ipc" ? [Number(item.indexDateString.slice(3, 5)) - 1, Number(item.value)] : Number(item.value),
         ), markLine: indicator === "ipc" && typeof inflationTarget === "number" ? {
           silent: true, symbol: "none", data: [{ yAxis: inflationTarget }],
-          label: { formatter: "Meta de inflación: {c} %", position: "insideEndTop" },
+          label: { formatter: `Meta de inflación: {c} %${targetSuffix}`, position: "insideEndTop" },
         } : undefined, markArea: indicator === "ipc" && Array.isArray(inflationTarget) ? {
           silent: true, data: [[{ yAxis: inflationTarget[0] }, { yAxis: inflationTarget[1] }]],
-          label: { position: "inside", formatter: `Meta de inflación: ${inflationTarget[0]}–${inflationTarget[1]} % (diciembre ${result.observations[0]?.indexDateString.slice(-4)})` },
+          label: { position: "inside", formatter: `Meta de inflación: ${inflationTarget[0]}–${inflationTarget[1]} %${targetSuffix || " (vigencia continua)"}` },
         } : undefined }],
       };
     } else {
@@ -93,6 +94,6 @@ export default function IndicatorChart({ result, indicator, inflationTarget }: {
       observer.disconnect();
       chart.dispose();
     };
-  }, [result, indicator, inflationTarget]);
+  }, [result, indicator, inflationTarget, inflationTargetHorizon]);
   return <div ref={container} style={{ height: 360 }} />;
 }
