@@ -85,3 +85,99 @@ test("Comunica errores del proveedor sin exponer credenciales", async (t) => {
     );
   }
 });
+
+test("Identifica el último año con observaciones disponibles", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-01-03T15:00:00Z") });
+  let lastObservation = "01-12-2025";
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({
+    Codigo: 0,
+    SeriesInfos: [
+      { seriesId: "F074.IPC.IND.Z.EP23.C.M", lastObservation: "01-01-2026" },
+      { seriesId: "F074.IPC.IND.Z.EP09.C.M", lastObservation, updatedAt: "02-01-2026" },
+    ],
+  }));
+  const { getLatestIpcYear } = await import("../src/lib/ipc.ts");
+
+  assert.equal(await getLatestIpcYear(), 2025);
+  lastObservation = "01-12-2024";
+  assert.equal(await getLatestIpcYear(), 2024);
+  const url = new URL(fetchMock.mock.calls[0].arguments[0]);
+  assert.equal(url.origin + url.pathname, "https://si3.bcentral.cl/SieteRestWS/SieteRestWS.ashx");
+  assert.equal(url.searchParams.get("function"), "SearchSeries");
+  assert.equal(url.searchParams.get("frequency"), "MONTHLY");
+});
+
+test("Expone la consulta anual del IPC mediante la API", async (t) => {
+  const observations2024 = [{ indexDateString: "01-12-2024", value: "4.5", statusCode: "OK" }];
+  const observations2025 = [{ indexDateString: "01-12-2025", value: "3.5", statusCode: "OK" }];
+  const fetchMock = t.mock.method(globalThis, "fetch", async (input) => {
+    const query = new URL(input).searchParams;
+    if (query.get("function") === "SearchSeries") return Response.json({ Codigo: 0, SeriesInfos: [
+      { seriesId: "F074.IPC.IND.Z.EP09.C.M", lastObservation: "01-12-2025" },
+    ] });
+    return Response.json({ Codigo: 0, Series: {
+      Obs: query.get("firstdate") === "2024-01-01" ? observations2024 : observations2025,
+    } });
+  });
+  const { GET } = await import("../src/app/api/[indicator]/route.ts");
+
+  for (const [query, expected, firstdate, lastdate] of [
+    ["?year=2024", observations2024, "2024-01-01", "2024-12-31"],
+    ["?year=2025", observations2025, "2025-01-01", "2025-12-31"],
+    ["", observations2025, "2025-01-01", "2025-12-31"],
+  ]) {
+    const response = await GET(new Request(`http://localhost/api/ipc${query}`), {
+      params: Promise.resolve({ indicator: "ipc" }),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), expected);
+    const providerQuery = new URL(fetchMock.mock.calls.at(-1).arguments[0]).searchParams;
+    assert.equal(providerQuery.get("timeseries"), "F074.IPC.IND.Z.EP09.C.M");
+    assert.equal(providerQuery.get("firstdate"), firstdate);
+    assert.equal(providerQuery.get("lastdate"), lastdate);
+  }
+});
+
+test("Obtiene los años inicial y final del IPC", async (t) => {
+  let firstObservation = "01-03-1928";
+  let lastObservation = "01-12-2025";
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({
+    Codigo: 0,
+    SeriesInfos: [
+      { seriesId: "F074.IPC.IND.Z.EP23.C.M", firstObservation: "01-12-2009", lastObservation: "01-01-2026" },
+      { seriesId: "F074.IPC.IND.Z.EP09.C.M", firstObservation, lastObservation },
+    ],
+  }));
+  const { getIpcCoverage } = await import("../src/lib/ipc.ts");
+
+  assert.deepEqual(await getIpcCoverage(), { firstYear: 1928, lastYear: 2025 });
+  firstObservation = "01-06-1960";
+  lastObservation = "01-10-2024";
+  assert.deepEqual(await getIpcCoverage(), { firstYear: 1960, lastYear: 2024 });
+  const url = new URL(fetchMock.mock.calls[0].arguments[0]);
+  assert.equal(url.origin + url.pathname, "https://si3.bcentral.cl/SieteRestWS/SieteRestWS.ashx");
+  assert.equal(url.searchParams.get("function"), "SearchSeries");
+  assert.equal(url.searchParams.get("frequency"), "MONTHLY");
+});
+
+test("Expone la cobertura mediante la API", async (t) => {
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({
+    Codigo: 0,
+    SeriesInfos: [{
+      seriesId: "F074.IPC.IND.Z.EP09.C.M",
+      firstObservation: "01-03-1928",
+      lastObservation: "01-12-2025",
+    }],
+  }));
+  const { GET } = await import("../src/app/api/[indicator]/route.ts");
+
+  const response = await GET(new Request("http://localhost/api/ipc?coverage=true"), {
+    params: Promise.resolve({ indicator: "ipc" }),
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { firstYear: 1928, lastYear: 2025 });
+  assert.equal(fetchMock.mock.callCount(), 1);
+  const query = new URL(fetchMock.mock.calls[0].arguments[0]).searchParams;
+  assert.equal(query.get("function"), "SearchSeries");
+  assert.equal(query.get("frequency"), "MONTHLY");
+});

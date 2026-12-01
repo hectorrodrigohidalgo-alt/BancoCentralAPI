@@ -29,3 +29,34 @@ export async function getIpcSeries(year: number): Promise<IpcObservation[]> {
     throw new Error("No fue posible consultar el IPC. Intenta nuevamente.");
   }
 }
+
+export async function getLatestIpcYear(): Promise<number> {
+  const url = new URL("https://si3.bcentral.cl/SieteRestWS/SieteRestWS.ashx");
+  url.search = new URLSearchParams({
+    token: process.env.BCCH_API_TOKEN!,
+    function: "SearchSeries",
+    frequency: "MONTHLY",
+  }).toString();
+  const response = await fetch(url);
+  const data = await response.json();
+  const series: { seriesId: string; lastObservation: string }[] = data.SeriesInfos;
+  const ipc = series.find(({ seriesId }) => seriesId === "F074.IPC.IND.Z.EP09.C.M")!;
+  return Number(ipc.lastObservation.split("-")[2]);
+}
+
+export async function getIpcCoverage(): Promise<{ firstYear: number; lastYear: number }> {
+  const url = new URL("https://si3.bcentral.cl/SieteRestWS/SieteRestWS.ashx");
+  url.search = new URLSearchParams({
+    token: process.env.BCCH_API_TOKEN!,
+    function: "SearchSeries",
+    frequency: "MONTHLY",
+  }).toString();
+  const response = await fetch(url);
+  const data = await response.json();
+  const series: { seriesId: string; firstObservation: string; lastObservation: string }[] = data.SeriesInfos;
+  const ipc = series.find(({ seriesId }) => seriesId === "F074.IPC.IND.Z.EP09.C.M")!;
+  return {
+    firstYear: Number(ipc.firstObservation.split("-")[2]),
+    lastYear: Number(ipc.lastObservation.split("-")[2]),
+  };
+}
