@@ -42,7 +42,10 @@ export default function IndicatorChart({ result, indicator, inflationTarget, inf
           type: "category", data: indicator === "ipc" ? months : result.observations.map((item) => item.indexDateString),
           axisLabel: indicator === "ipc" ? { interval: 0, rotate: 35 } : undefined,
         },
-        yAxis: { type: "value", name: unit },
+        yAxis: {
+          type: "value", name: unit,
+          dataMax: indicator === "ipc" && Array.isArray(inflationTarget) ? inflationTarget[1] : undefined,
+        },
         series: [{ name: `${label} (${unit})`, type: "line", data: result.observations.map((item) =>
           indicator === "ipc" ? [Number(item.indexDateString.slice(3, 5)) - 1, Number(item.value)] : Number(item.value),
         ), markLine: indicator === "ipc" && typeof inflationTarget === "number" ? {
