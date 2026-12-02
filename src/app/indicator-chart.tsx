@@ -24,7 +24,12 @@ export default function IndicatorChart({ result, indicator, inflationTarget, inf
       const label = indicator === "ipc" ? "IPC en doce meses" : indicator === "uf" ? "UF" : "Dólar observado";
       const targetSuffix = inflationTargetHorizon === "december" ? ` (diciembre ${result.observations[0]?.indexDateString.slice(-4)})` : "";
       option = {
-        aria: { enabled: true },
+        aria: {
+          enabled: true,
+          label: indicator === "ipc" ? { description: `${label} (%). ${result.observations.map((item) =>
+            `${months[Number(item.indexDateString.slice(3, 5)) - 1]}: ${Number(item.value)} %`,
+          ).join("; ")}` } : undefined,
+        },
         media: indicator === "ipc" ? [
           { query: { maxWidth: 600 }, option: { xAxis: { axisLabel: { formatter: (value: string | number) => String(value).slice(0, 3), rotate: 55 } } } },
           { option: { xAxis: { axisLabel: { formatter: "{value}", rotate: 35 } } } },
