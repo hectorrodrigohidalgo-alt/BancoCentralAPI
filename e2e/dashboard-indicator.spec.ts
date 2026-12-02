@@ -15,6 +15,7 @@ test("Mantiene la consulta y comparación del dólar junto al KPI UF", async ({ 
   await page.route("**/api/uf?*", (route) => route.fulfill({ json: [
     { indexDateString: "11-11-2026", value: "40000.25", statusCode: "OK" },
   ] }));
+  await page.route("**/api/ipc", (route) => route.fulfill({ json: [] }));
   await page.goto("/");
   const kpi = page.getByRole("region", { name: "UF de hoy", exact: true });
   await expect(kpi).toContainText("$40.000,25");
@@ -34,6 +35,6 @@ test("Mantiene la consulta y comparación del dólar junto al KPI UF", async ({ 
   await expect(page.getByRole("img", { name: /Comparación del dólar/ })).toBeVisible();
   await expect(kpi).toContainText("$40.000,25");
   await expect(kpi.locator("time")).toHaveText("11-11-2026");
-  expect(new Set(apiPaths)).toEqual(new Set(["/api/dollar", "/api/uf"]));
+  await expect.poll(() => new Set(apiPaths)).toEqual(new Set(["/api/dollar", "/api/uf", "/api/ipc"]));
   expect(apiPaths.filter((path) => path === "/api/uf")).toHaveLength(1);
 });
