@@ -7,12 +7,14 @@ export type IpcObservation = {
 };
 
 export async function getIpcSeries(year: number): Promise<IpcObservation[]> {
+  // La variación en doce meses validada comienza en marzo de 1929.
+  if (year < 1929) return [];
   const url = new URL("https://si3.bcentral.cl/SieteRestWS/SieteRestWS.ashx");
   url.search = new URLSearchParams({
     token: process.env.BCCH_API_TOKEN!,
     function: "GetSeries",
     timeseries: "F074.IPC.IND.Z.EP09.C.M",
-    firstdate: `${year}-01-01`,
+    firstdate: year === 1929 ? "1929-03-01" : `${year}-01-01`,
     lastdate: `${year}-12-31`,
   }).toString();
   try {
@@ -56,7 +58,7 @@ export async function getIpcCoverage(): Promise<{ firstYear: number; lastYear: n
   const series: { seriesId: string; firstObservation: string; lastObservation: string }[] = data.SeriesInfos;
   const ipc = series.find(({ seriesId }) => seriesId === "F074.IPC.IND.Z.EP09.C.M")!;
   return {
-    firstYear: Number(ipc.firstObservation.split("-")[2]),
+    firstYear: Math.max(1929, Number(ipc.firstObservation.split("-")[2])),
     lastYear: Number(ipc.lastObservation.split("-")[2]),
   };
 }
