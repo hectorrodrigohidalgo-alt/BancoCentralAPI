@@ -25,6 +25,10 @@ export default function IndicatorChart({ result, indicator, inflationTarget, inf
       const targetSuffix = inflationTargetHorizon === "december" ? ` (diciembre ${result.observations[0]?.indexDateString.slice(-4)})` : "";
       option = {
         aria: { enabled: true },
+        media: indicator === "ipc" ? [
+          { query: { maxWidth: 600 }, option: { xAxis: { axisLabel: { formatter: (value: string | number) => String(value).slice(0, 3), rotate: 55 } } } },
+          { option: { xAxis: { axisLabel: { formatter: "{value}", rotate: 35 } } } },
+        ] : undefined,
         tooltip: { trigger: "axis", formatter: indicator === "ipc" ? (params) => {
           const point = Array.isArray(params) ? params[0] : params;
           return `<span role="tooltip">${point.name}: ${(point.value as number[])[1]} %</span>`;
@@ -41,7 +45,7 @@ export default function IndicatorChart({ result, indicator, inflationTarget, inf
           label: { formatter: `Meta de inflación: {c} %${targetSuffix}`, position: "insideEndTop" },
         } : undefined, markArea: indicator === "ipc" && Array.isArray(inflationTarget) ? {
           silent: true, data: [[{ yAxis: inflationTarget[0] }, { yAxis: inflationTarget[1] }]],
-          label: { position: "inside", formatter: `Meta de inflación: ${inflationTarget[0]}–${inflationTarget[1]} %${targetSuffix || " (vigencia continua)"}` },
+          label: { position: "inside", color: "#172b3a", textBorderWidth: 0, formatter: `Meta de inflación: ${inflationTarget[0]}–${inflationTarget[1]} %${targetSuffix || " (vigencia continua)"}` },
         } : undefined }],
       };
     } else {
