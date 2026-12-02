@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { IpcObservation } from "../lib/ipc";
 import { getInflationTarget } from "../lib/inflation-target";
 import IndicatorChart from "./indicator-chart";
@@ -11,6 +11,7 @@ export default function IpcPanel() {
   const [observations, setObservations] = useState<IpcObservation[]>([]);
   const [isEmpty, setIsEmpty] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const requestVersion = useRef(0);
   const target = getInflationTarget(Number(year));
   useEffect(() => {
     let active = true;
@@ -39,7 +40,9 @@ export default function IpcPanel() {
   }, []);
 
   function changeYear(selectedYear: string) {
+    const version = ++requestVersion.current;
     setYear(selectedYear);
+    setObservations([]);
     setIsEmpty(false);
     setHasError(false);
     void fetch(`/api/ipc?year=${selectedYear}`)
@@ -48,10 +51,11 @@ export default function IpcPanel() {
         return response.json();
       })
       .then((data: IpcObservation[]) => {
+        if (version !== requestVersion.current) return;
         setObservations(data);
         setIsEmpty(data.length === 0);
       })
-      .catch(() => { setObservations([]); setHasError(true); });
+      .catch(() => { if (version === requestVersion.current) { setObservations([]); setHasError(true); } });
   }
 
   return (
