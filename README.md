@@ -33,4 +33,18 @@ Las credenciales se mantienen en `.env.local`, excluido del control de versiones
 
 ## Alojamiento previsto
 
-El proyecto está preparado para el despliegue estándar de Next.js en Vercel, usando Node.js 24 y configurando `BCCH_API_TOKEN` como variable de entorno del servidor. El alojamiento elegido es Vercel Hobby; todavía no se ha desplegado.
+El proyecto usa el despliegue estándar de Next.js en Vercel, con Node.js 24 y `BCCH_API_TOKEN` como variable de entorno del servidor. El alojamiento elegido es Vercel Hobby.
+
+## Diagnóstico de consultas en producción
+
+Configurar `BCCH_API_TOKEN` en Vercel para **Production** y volver a desplegar la rama `main` para aplicar cambios en la variable. No publicar `.env.local` ni usar `NEXT_PUBLIC_` para la clave.
+
+Si los indicadores devuelven 502, abrir **Logs**, repetir la consulta y buscar `[bcch]`. Cada consulta al proveedor registra `indicator`, `tokenConfigured`, `status` (HTTP), `contentType` normalizado, `providerCode` (el número `Codigo`, si existe) y `stage`:
+
+- `success`: consulta y lectura correctas.
+- `connection`: no se obtuvo respuesta del proveedor.
+- `json`: no se pudo leer la respuesta como JSON.
+- `provider`: HTTP no exitoso o código de error del Banco Central, incluso con HTTP 200.
+- `structure`: JSON con estructura inesperada o sin los datos requeridos.
+
+Los registros no incluyen el token, la URL completa, el cuerpo ni los mensajes originales de las excepciones. `tokenConfigured: true` confirma únicamente que existe un valor no vacío; no confirma que la clave sea válida. Los mensajes públicos de error permanecen iguales.

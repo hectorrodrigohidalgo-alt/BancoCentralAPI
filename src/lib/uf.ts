@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchBcch, readObservations } from "./bcch-client.ts";
 
 export type UfObservation = {
   indexDateString: string;
@@ -15,13 +16,5 @@ export async function getUfSeries(startDate: string, endDate: string): Promise<U
     firstdate: startDate,
     lastdate: endDate,
   }).toString();
-  const response = await fetch(url);
-  const data = await response.json();
-  if (!response.ok || data.Codigo !== 0) {
-    throw new Error("Error en la consulta al Banco Central");
-  }
-  const observations: UfObservation[] = data.Series.Obs ?? [];
-  return observations.filter(({ statusCode, value }) =>
-    statusCode === "OK" && typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)),
-  );
+  return fetchBcch("uf", url, readObservations);
 }
