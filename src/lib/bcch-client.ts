@@ -1,4 +1,5 @@
 import "server-only";
+import { describeRequestToken } from "./bcch-token-diagnostics.mjs";
 
 type Indicator = "dollar" | "uf" | "ipc";
 type Stage = "connection" | "json" | "provider" | "structure";
@@ -57,7 +58,9 @@ export async function fetchBcch<T>(
     console.info("[bcch]", { ...diagnostic, stage: "success" });
     return result;
   } catch {
-    console.error("[bcch]", diagnostic);
+    console.error("[bcch]", diagnostic.providerCode === -5
+      ? { ...diagnostic, tokenDiagnostics: describeRequestToken(url) }
+      : diagnostic);
     throw new Error("Error en la consulta al Banco Central");
   }
 }

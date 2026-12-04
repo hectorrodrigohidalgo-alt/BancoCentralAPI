@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHash } from "node:crypto";
 import { getDollarSeries } from "../src/lib/dollar.ts";
 import { getUfSeries } from "../src/lib/uf.ts";
 
@@ -46,7 +47,15 @@ test("Registra Ã©xitos y cada etapa de fallo sin copiar credenciales ni respue
           assert.ok(!error.message.includes(secret));
           return true;
         });
-        assert.deepEqual(entries, [["[bcch]", { indicator, tokenConfigured: true, status, contentType, providerCode, stage: scenario }]]);
+        const expectedDiagnostic = { indicator, tokenConfigured: true, status, contentType, providerCode, stage: scenario };
+        if (providerCode === -5) expectedDiagnostic.tokenDiagnostics = {
+          length: secret.length,
+          sha256: createHash("sha256").update(secret).digest("hex"),
+          hasOuterWhitespace: false,
+          hasBoundaryQuotes: false,
+          hasLineBreak: false,
+        };
+        assert.deepEqual(entries, [["[bcch]", expectedDiagnostic]]);
         assert.ok(!JSON.stringify(entries).includes(secret));
         assert.ok(!JSON.stringify(entries).includes("private detail"));
       });

@@ -48,3 +48,13 @@ Si los indicadores devuelven 502, abrir **Logs**, repetir la consulta y buscar `
 - `structure`: JSON con estructura inesperada o sin los datos requeridos.
 
 Los registros no incluyen el token, la URL completa, el cuerpo ni los mensajes originales de las excepciones. `tokenConfigured: true` confirma únicamente que existe un valor no vacío; no confirma que la clave sea válida. Los mensajes públicos de error permanecen iguales.
+
+Cuando `providerCode` es `-5`, el registro incluye temporalmente `tokenDiagnostics`: `length`, `sha256`, `hasOuterWhitespace`, `hasBoundaryQuotes` y `hasLineBreak`. Estos campos describen el valor exacto del parámetro `token` enviado al proveedor, sin recortarlo ni corregirlo. No se añaden a consultas exitosas ni a otros errores y no se devuelven al navegador.
+
+Para comparar con el entorno local, ejecutar desde la raíz del proyecto con `.env.local` disponible:
+
+```sh
+npm run diagnose:token
+```
+
+El comando carga la configuración de producción de Next.js (las variables del proceso tienen prioridad sobre `.env.local`) y calcula los mismos metadatos sin hacer una consulta ni mostrar la clave. Si las huellas difieren, revisar la configuración que produce esa diferencia. Si coinciden, repetir la misma consulta en ambos entornos en ese momento; si solo falla en Vercel, aportar a soporte del Banco Central el código, horario y entorno, sin credenciales. Retirar este diagnóstico temporal cuando se resuelva el problema.

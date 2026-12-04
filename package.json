@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test:e2e": "playwright test",
-    "test:integration": "node --conditions=react-server --test tests/*.test.mjs"
+    "test:integration": "node --conditions=react-server --test tests/*.test.mjs",
+    "diagnose:token": "node --conditions=react-server tools/bcch-token-diagnostics.mjs"
   },
   "dependencies": {
     "echarts": "6.1.0",
